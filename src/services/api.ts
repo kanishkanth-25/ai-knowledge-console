@@ -1,19 +1,39 @@
-import type { ApiResponse, ApiError } from "../types/article";
+import type { ApiResponse } from "../types/article";
 
-const BASE_URL = "https://en.wikipedia.org/w/rest.php/v1";
+const BASE_URL =
+  import.meta.env.VITE_WIKIPEDIA_API_BASE_URL ||
+  "https://en.wikipedia.org/w/rest.php/v1";
+
+export class ApiRequestError extends Error {
+  statusCode?: number;
+
+  constructor(
+    message: string,
+    statusCode?: number
+  ) {
+    super(message);
+    this.name = "ApiRequestError";
+    this.statusCode = statusCode;
+  }
+}
 
 export async function apiRequest<T>(
-  endpoint: string
+  endpoint: string,
+  signal?: AbortSignal
 ): Promise<ApiResponse<T>> {
-
   try {
-    const response = await fetch(`${BASE_URL}${endpoint}`);
+    const response = await fetch(`${BASE_URL}${endpoint}`, {
+      signal,
+      headers: {
+        Accept: "application/json"
+      }
+    });
 
     if (!response.ok) {
-      throw {
-        message: `API Error: ${response.status}`,
-        statusCode: response.status
-      } satisfies ApiError;
+      throw new ApiRequestError(
+        `Request failed: ${response.statusText}`,
+        response.status
+      );
     }
 
     const data: T = await response.json();
@@ -25,20 +45,18 @@ export async function apiRequest<T>(
     };
 
   } catch (error: unknown) {
-
-    if (error instanceof Error) {
-      throw new Error(error.message);
+    if (error instanceof ApiRequestError) {
+      throw error;
     }
 
-    if (
-      typeof error === "object" &&
-      error !== null &&
-      "message" in error &&
-      typeof (error as ApiError).message === "string"
-    ) {
-      throw new Error((error as ApiError).message);
+    if (error instanceof Error && error.name === "AbortError") {
+      throw error;
     }
 
-    throw new Error("Something went wrong while fetching data");
+    throw new ApiRequestError(
+      error instanceof Error
+        ? error.message
+        : "Unexpected API error"
+    );
   }
 }

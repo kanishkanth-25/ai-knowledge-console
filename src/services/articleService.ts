@@ -13,14 +13,16 @@ interface WikipediaResult {
 }
 
 export async function searchArticles(
-  query: string
+  query: string,
+  signal?: AbortSignal
 ): Promise<Article[]> {
-
   const endpoint =
     `/search/page?q=${encodeURIComponent(query)}&limit=10`;
 
-  const response =
-    await apiRequest<WikipediaResult>(endpoint);
+  const response = await apiRequest<WikipediaResult>(
+    endpoint,
+    signal
+  );
 
   return response.data.pages.map((page) => ({
     id: String(page.id),

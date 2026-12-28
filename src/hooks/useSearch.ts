@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { searchArticles } from "../services/articleService";
 import type { Article, SearchStatus } from "../types/article";
 
@@ -7,33 +7,47 @@ export function useSearch() {
   const [status, setStatus] = useState<SearchStatus>("idle");
   const [error, setError] = useState<string | null>(null);
 
-  const search = async (query: string): Promise<void> => {
+  const controllerRef = useRef<AbortController | null>(null);
+
+  const search = useCallback(async (query: string): Promise<void> => {
     if (!query.trim()) return;
+
+    controllerRef.current?.abort();
+
+    const controller = new AbortController();
+    controllerRef.current = controller;
 
     try {
       setStatus("loading");
       setError(null);
 
-      const results = await searchArticles(query);
+      const results = await searchArticles(
+        query.trim(),
+        controller.signal
+      );
 
       setArticles(results);
       setStatus("success");
 
     } catch (err: unknown) {
+      if (controller.signal.aborted) return;
+
+      setArticles([]);
       setStatus("error");
 
       setError(
         err instanceof Error
           ? err.message
-          : "Failed to fetch articles"
+          : "Unexpected error occurred"
       );
     }
-  };
+  }, []);
 
-  return {
-    articles,
-    status,
-    error,
-    search
-  };
+  useEffect(() => {
+    return () => {
+      controllerRef.current?.abort();
+    };
+  }, []);
+
+  return { articles, status, error, search };
 }

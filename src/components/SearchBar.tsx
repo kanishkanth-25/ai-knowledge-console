@@ -1,5 +1,5 @@
 import { Search } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 interface SearchBarProps {
   onSearch: (query: string) => void;
@@ -11,10 +11,32 @@ export default function SearchBar({
   loading
 }: SearchBarProps) {
   const [query, setQuery] = useState("");
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    if (query.trim().length < 2) return;
+
+    timerRef.current = setTimeout(() => {
+      onSearch(query.trim());
+    }, 500);
+
+    return () => {
+      if (timerRef.current) {
+        clearTimeout(timerRef.current);
+      }
+    };
+  }, [query, onSearch]);
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    onSearch(query);
+
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+    }
+
+    if (query.trim().length >= 2) {
+      onSearch(query.trim());
+    }
   };
 
   return (
@@ -28,7 +50,7 @@ export default function SearchBar({
         onChange={(e) => setQuery(e.target.value)}
       />
 
-      <button type="submit" disabled={loading}>
+      <button type="submit" disabled={loading || query.trim().length < 2}>
         {loading ? "Searching..." : "Search"}
       </button>
     </form>
