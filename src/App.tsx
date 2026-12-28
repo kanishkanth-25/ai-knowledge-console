@@ -2,12 +2,12 @@ import Header from "./components/Header";
 import SearchBar from "./components/SearchBar";
 import ArticleList from "./components/ArticleList";
 import Loading from "./components/Loading";
-import { useSearch } from "./hooks/useSearch";
+import { useSearchContext } from "./hooks/useSearchContext";
 import { BrainCircuit, AlertCircle } from "lucide-react";
 import "./App.css";
 
 function App() {
-  const { articles, status, error, search } = useSearch();
+  const { articles, status, error, search } = useSearchContext();
 
   return (
     <div className="app">
